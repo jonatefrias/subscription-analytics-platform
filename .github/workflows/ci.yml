@@ -70,13 +70,19 @@ jobs:
 
       # No Lightdash server in CI: this proves the explores compile, every MetricFlow metric
       # translates, and the charts and dashboards kept as code match Lightdash's schemas.
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "24" # the Lightdash CLI requires Node 24 or later
+      - name: Install the Lightdash CLI (standalone binary, checksum verified)
+        env:
+          CLI_VERSION: "3.434.0" # keep in step with lightdash/cli.sh and lightdash/docker-compose.yml
+          CLI_SHA256: 022f3ac6178f9c09ec8eeabdb5550f0dec3ea4e8c6bc8462f77453ccf6cba3d6
+        run: |
+          curl -sSfL -o /tmp/lightdash-cli.tar.gz "https://github.com/lightdash/lightdash/releases/download/${CLI_VERSION}/lightdash-cli-${CLI_VERSION}-linux-x64.tar.gz"
+          echo "${CLI_SHA256}  /tmp/lightdash-cli.tar.gz" | sha256sum --check
+          tar -xzf /tmp/lightdash-cli.tar.gz -C /tmp
+          echo "LIGHTDASH_CLI=/tmp/lightdash-linux-x64" >> "$GITHUB_ENV"
       - name: Compile the Lightdash project and lint its content
         run: |
           python scripts/export_lake.py
-          lightdash/cli.sh compile --project-dir . --profiles-dir . --target lightdash --select tag:lightdash --no-partial-compilation --verbose
+          lightdash/cli.sh compile --project-dir . --profiles-dir . --target lightdash --select tag:lightdash --no-partial-compilation
           lightdash/cli.sh lint --path ../lightdash/content
 
   pr-review:
